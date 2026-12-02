@@ -1,152 +1,12 @@
 # 抖音网页版画质调节 · douyin-web-quality
 
-[English](#english) · [中文](#中文文档) · [安装](#一键安装)
+[中文](#中文文档) · [English](#english) · [安装](#一键安装)
 
 **把抖音网页版（douyin.com）的播放画质锁定在你选的档位：4K / 2K / 1080P / 720P / 540P。原生清晰度菜单里没有这一档时，用同步播放的视频层叠加上接口里的高码率画面。支持 Tampermonkey、Violentmonkey 与脚本猫 ScriptCat。**
-
-**A Tampermonkey / Violentmonkey / ScriptCat userscript that locks the Douyin web player to your chosen quality — and falls back to a synced overlay video layer when the site's own quality menu has no such gear.**
 
 ![抖音网页版画质调节悬浮面板：4K / 2K / 1080P 档位与原生同步状态](assets/panel.png)
 
 > 版本 `1.5.3`　·　许可证 GPL-3.0-only　·　适用 Tampermonkey / Violentmonkey / 脚本猫 ScriptCat　·　适用站点 douyin.com
-
----
-
-# English
-
-## About
-
-Douyin's web player (douyin.com) decides which quality gears each video gets, based on account state, A/B experiment buckets and reported device capability. Videos that actually carry 4K or 2K bitrates often only expose 1080P in the player's quality menu.
-
-`douyin-web-quality` is a userscript that takes over that decision:
-
-1. writes the chosen gear into the place the player reads at boot, so it requests that bitrate from the start;
-2. drives the site's own quality menu to the target gear;
-3. if the native menu has no such gear, plays the higher-bitrate stream returned by the page's own API in a synchronized overlay layer.
-
-No transcoding, no proxying, no external requests.
-
-## Features
-
-- **8 quality gears** — 超清 4K, 超清 2K, 高清 1080P, 高清 720P, 标清 540P, 极速, 智能, 不干预 (off)
-- **Auto re-apply** — every video switch, SPA navigation and player rebuild re-applies the gear
-- **Unlock mode** — reports higher device capability and rewrites the A/B experiment flags that gate high quality
-- **Bitrate capture** — reads the page's own video API responses (resolution, bitrate, codec, HDR) to know what a video really offers
-- **Native menu sync** — locates Douyin's own quality menu and triggers the target option; degrades to the highest available gear
-- **Overlay fallback** — a muted `<video>` layer carrying the high-bitrate stream, synced to the original by time, play state and rate
-- **Draggable panel** — Shadow DOM UI, no page style pollution, position persisted
-- **Manager commands** — gear switching, toggles, panel visibility, re-apply
-
-## Supported sites
-
-| Domain | Status |
-| --- | --- |
-| `douyin.com` | Supported |
-| `*.douyin.com` (e.g. `www.douyin.com`) | Supported |
-| `iesdouyin.com`, `*.iesdouyin.com` | Supported |
-| `creator.douyin.com` | Excluded — script does not run |
-
-Top frame only (`@noframes`).
-
-## Browsers and managers
-
-Chromium-based browsers (Microsoft Edge, Google Chrome and same-engine browsers). Uses Shadow DOM, PointerEvent and `unsafeWindow`; **no Firefox / Safari testing has been done**.
-
-| Manager | Status |
-| --- | --- |
-| Tampermonkey | APIs used as intended; **not install-tested in a real browser** |
-| Violentmonkey | Only generic APIs used; **not install-tested in a real browser** |
-| ScriptCat (脚本猫) | Tampermonkey-compatible format; `GM_*` APIs used here are implemented in ScriptCat; **not install-tested in a real browser** |
-
-The script uses four generic `GM_*` APIs (`GM_getValue`, `GM_setValue`, `GM_registerMenuCommand`, `GM_unregisterMenuCommand`) plus `unsafeWindow`. If a manager lacks them, configuration falls back to the page's `localStorage`.
-
-## Installation
-
-### Tampermonkey
-
-1. Install Tampermonkey and pin it.
-2. Open the install URL below — Tampermonkey opens the install page.
-3. Verify name `抖音网页版画质调节`, version `1.5.3`, match `douyin.com`, then click **Install**.
-4. Refresh any already-open Douyin tab (the script runs at `document-start`).
-
-### Violentmonkey
-
-1. Install Violentmonkey.
-2. Open the same install URL; Violentmonkey takes over the install page.
-3. Click **Install**, then refresh Douyin.
-
-### ScriptCat (脚本猫)
-
-ScriptCat executes Tampermonkey-format scripts, so the same `.user.js` installs as-is.
-
-1. Install the ScriptCat extension (Chrome Web Store / Edge Add-ons / Firefox Add-ons) and open its dashboard once.
-2. Open the install URL above. ScriptCat intercepts the `.user.js` and shows its own install page — check the script name and version `1.5.3`, then click **安装 (Install)**.
-3. If interception does not fire, use ScriptCat's **导入 URL / Import URL** entry and paste the same raw URL.
-4. Refresh Douyin. ScriptCat's menu commands appear in the extension popup, same place as Tampermonkey's.
-
-Manual fallback for any of the three: create a new script, paste the full contents of [`douyin-web-quality.user.js`](./douyin-web-quality.user.js), save.
-
-### Install URL
-
-```
-https://raw.githubusercontent.com/hsien926/douyin-web-quality/main/douyin-web-quality.user.js
-```
-
-Offline package: download `douyin-web-quality.user.js` from [Releases](https://github.com/hsien926/douyin-web-quality/releases).
-
-## Usage
-
-After install, a small pill appears at the bottom-left of Douyin:
-
-- **click** — open the quality panel
-- **drag** — move it, position is remembered
-- **pick a gear** — applied immediately; the panel shows the real resolution and sync status
-- **立即同步原生播放器** — force one native-menu sync pass
-- **尝试解锁高画质** — device capability spoof + experiment rewrite (on by default)
-- **同步原生清晰度菜单** — auto-drive the native menu (on by default)
-- **×** — hide the panel; restore it from the userscript manager menu
-
-Gear thresholds are by short edge: 4K ≥ 1800, 2K ≥ 1300, 1080P ≥ 1000, 720P ≥ 700, 540P ≥ 500. H.264 / AV1 sources are preferred over H.265 because many browsers cannot decode HEVC.
-
-## Permissions
-
-| Directive | Why |
-| --- | --- |
-| `@match` on `douyin.com`, `*.douyin.com`, `iesdouyin.com`, `*.iesdouyin.com` | Runs only on Douyin |
-| `@exclude creator.douyin.com` | Creator Center needs no quality control |
-| `GM_getValue` / `GM_setValue` | Stores the five config keys |
-| `GM_registerMenuCommand` / `GM_unregisterMenuCommand` | Userscript manager menu commands |
-| `unsafeWindow` | Must touch the page's real `fetch`, `XMLHttpRequest`, `navigator` |
-| `@run-at document-start` | Douyin reads `MANUAL_SWITCH` before the player boots |
-| `@noframes` | Top frame only |
-| `@connect` / `@require` / `@resource` | **Not declared** — the script makes no cross-origin requests and loads no remote code |
-
-## Privacy
-
-- **No network requests** of its own: no `GM_xmlhttpRequest`, no remote JS/CSS, no telemetry.
-- Reads only the page's own responses: `/aweme/v1|v2/web/*`, `/aweme/detail/*` (bitrate lists) and `/service/2/abtest_config/` (experiment flags). Bitrate data lives in page memory, capped at 30 entries.
-- Does **not** read `document.cookie`, login credentials, account data or watch history.
-- Page modifications: writes `sessionStorage.MANUAL_SWITCH`, rewrites `__tea_sdk_ab_version_*` values, overrides `navigator.hardwareConcurrency` / `deviceMemory`, injects one Shadow DOM panel. All revert on refresh.
-
-## FAQ
-
-**4K selected but still 1080P?** Check the panel status line: `已满足 4K` means it is 4K; `原生菜单：…；接口码率：…` means the video genuinely has no 4K bitrate; `H.265` warning means the only 4K source is HEVC and your browser cannot decode it.
-
-**Options marked 登录即享?** Login-gated entries are skipped, not clicked. Log in for 4K.
-
-**Short black flash on switch?** The overlay fallback creates a new video element and hides the original; a brief transition is expected.
-
-**Panel disappeared?** Manager menu → `显示画质悬浮面板`.
-
-**Does it auto-update?** Yes — `@updateURL` / `@downloadURL` point at this repo's raw URL and the manager compares `@version`.
-
-**Browser compatibility tested?** No automated browser tests ship with this repo. The screenshots are real runs, but you should verify the install once on your own setup.
-
-## License
-
-GPL-3.0-only. See [LICENSE](./LICENSE).
-
-Implementation direction was informed by [WhiteSevs/TamperMonkeyScript](https://github.com/WhiteSevs/TamperMonkeyScript) (also GPLv3). The code here is an independent implementation; no source files were copied, and the `@author` field credits that origin.
 
 ---
 
@@ -357,6 +217,146 @@ https://raw.githubusercontent.com/hsien926/douyin-web-quality/main/douyin-web-qu
 实现思路参考 [WhiteSevs/TamperMonkeyScript](https://github.com/WhiteSevs/TamperMonkeyScript)（同为 GPLv3）中关于抖音网页版画质的研究方向；本仓库为独立实现，未直接复制该项目源码。
 
 使用本脚本即表示你了解：它通过改写页面行为解除画质限制，可能与抖音服务条款存在冲突，风险由使用者自行承担。
+
+---
+
+# English
+
+**A Tampermonkey / Violentmonkey / ScriptCat userscript that locks the Douyin web player to your chosen quality — and falls back to a synced overlay video layer when the site's own quality menu has no such gear.**
+
+## About
+
+Douyin's web player (douyin.com) decides which quality gears each video gets, based on account state, A/B experiment buckets and reported device capability. Videos that actually carry 4K or 2K bitrates often only expose 1080P in the player's quality menu.
+
+`douyin-web-quality` is a userscript that takes over that decision:
+
+1. writes the chosen gear into the place the player reads at boot, so it requests that bitrate from the start;
+2. drives the site's own quality menu to the target gear;
+3. if the native menu has no such gear, plays the higher-bitrate stream returned by the page's own API in a synchronized overlay layer.
+
+No transcoding, no proxying, no external requests.
+
+## Features
+
+- **8 quality gears** — 超清 4K, 超清 2K, 高清 1080P, 高清 720P, 标清 540P, 极速, 智能, 不干预 (off)
+- **Auto re-apply** — every video switch, SPA navigation and player rebuild re-applies the gear
+- **Unlock mode** — reports higher device capability and rewrites the A/B experiment flags that gate high quality
+- **Bitrate capture** — reads the page's own video API responses (resolution, bitrate, codec, HDR) to know what a video really offers
+- **Native menu sync** — locates Douyin's own quality menu and triggers the target option; degrades to the highest available gear
+- **Overlay fallback** — a muted `<video>` layer carrying the high-bitrate stream, synced to the original by time, play state and rate
+- **Draggable panel** — Shadow DOM UI, no page style pollution, position persisted
+- **Manager commands** — gear switching, toggles, panel visibility, re-apply
+
+## Supported sites
+
+| Domain | Status |
+| --- | --- |
+| `douyin.com` | Supported |
+| `*.douyin.com` (e.g. `www.douyin.com`) | Supported |
+| `iesdouyin.com`, `*.iesdouyin.com` | Supported |
+| `creator.douyin.com` | Excluded — script does not run |
+
+Top frame only (`@noframes`).
+
+## Browsers and managers
+
+Chromium-based browsers (Microsoft Edge, Google Chrome and same-engine browsers). Uses Shadow DOM, PointerEvent and `unsafeWindow`; **no Firefox / Safari testing has been done**.
+
+| Manager | Status |
+| --- | --- |
+| Tampermonkey | APIs used as intended; **not install-tested in a real browser** |
+| Violentmonkey | Only generic APIs used; **not install-tested in a real browser** |
+| ScriptCat (脚本猫) | Tampermonkey-compatible format; `GM_*` APIs used here are implemented in ScriptCat; **not install-tested in a real browser** |
+
+The script uses four generic `GM_*` APIs (`GM_getValue`, `GM_setValue`, `GM_registerMenuCommand`, `GM_unregisterMenuCommand`) plus `unsafeWindow`. If a manager lacks them, configuration falls back to the page's `localStorage`.
+
+## Installation
+
+### Tampermonkey
+
+1. Install Tampermonkey and pin it.
+2. Open the install URL below — Tampermonkey opens the install page.
+3. Verify name `抖音网页版画质调节`, version `1.5.3`, match `douyin.com`, then click **Install**.
+4. Refresh any already-open Douyin tab (the script runs at `document-start`).
+
+### Violentmonkey
+
+1. Install Violentmonkey.
+2. Open the same install URL; Violentmonkey takes over the install page.
+3. Click **Install**, then refresh Douyin.
+
+### ScriptCat (脚本猫)
+
+ScriptCat executes Tampermonkey-format scripts, so the same `.user.js` installs as-is.
+
+1. Install the ScriptCat extension (Chrome Web Store / Edge Add-ons / Firefox Add-ons) and open its dashboard once.
+2. Open the install URL above. ScriptCat intercepts the `.user.js` and shows its own install page — check the script name and version `1.5.3`, then click **安装 (Install)**.
+3. If interception does not fire, use ScriptCat's **导入 URL / Import URL** entry and paste the same raw URL.
+4. Refresh Douyin. ScriptCat's menu commands appear in the extension popup, same place as Tampermonkey's.
+
+Manual fallback for any of the three: create a new script, paste the full contents of [`douyin-web-quality.user.js`](./douyin-web-quality.user.js), save.
+
+### Install URL
+
+```
+https://raw.githubusercontent.com/hsien926/douyin-web-quality/main/douyin-web-quality.user.js
+```
+
+Offline package: download `douyin-web-quality.user.js` from [Releases](https://github.com/hsien926/douyin-web-quality/releases).
+
+## Usage
+
+After install, a small pill appears at the bottom-left of Douyin:
+
+- **click** — open the quality panel
+- **drag** — move it, position is remembered
+- **pick a gear** — applied immediately; the panel shows the real resolution and sync status
+- **立即同步原生播放器** — force one native-menu sync pass
+- **尝试解锁高画质** — device capability spoof + experiment rewrite (on by default)
+- **同步原生清晰度菜单** — auto-drive the native menu (on by default)
+- **×** — hide the panel; restore it from the userscript manager menu
+
+Gear thresholds are by short edge: 4K ≥ 1800, 2K ≥ 1300, 1080P ≥ 1000, 720P ≥ 700, 540P ≥ 500. H.264 / AV1 sources are preferred over H.265 because many browsers cannot decode HEVC.
+
+## Permissions
+
+| Directive | Why |
+| --- | --- |
+| `@match` on `douyin.com`, `*.douyin.com`, `iesdouyin.com`, `*.iesdouyin.com` | Runs only on Douyin |
+| `@exclude creator.douyin.com` | Creator Center needs no quality control |
+| `GM_getValue` / `GM_setValue` | Stores the five config keys |
+| `GM_registerMenuCommand` / `GM_unregisterMenuCommand` | Userscript manager menu commands |
+| `unsafeWindow` | Must touch the page's real `fetch`, `XMLHttpRequest`, `navigator` |
+| `@run-at document-start` | Douyin reads `MANUAL_SWITCH` before the player boots |
+| `@noframes` | Top frame only |
+| `@connect` / `@require` / `@resource` | **Not declared** — the script makes no cross-origin requests and loads no remote code |
+
+## Privacy
+
+- **No network requests** of its own: no `GM_xmlhttpRequest`, no remote JS/CSS, no telemetry.
+- Reads only the page's own responses: `/aweme/v1|v2/web/*`, `/aweme/detail/*` (bitrate lists) and `/service/2/abtest_config/` (experiment flags). Bitrate data lives in page memory, capped at 30 entries.
+- Does **not** read `document.cookie`, login credentials, account data or watch history.
+- Page modifications: writes `sessionStorage.MANUAL_SWITCH`, rewrites `__tea_sdk_ab_version_*` values, overrides `navigator.hardwareConcurrency` / `deviceMemory`, injects one Shadow DOM panel. All revert on refresh.
+
+## FAQ
+
+**4K selected but still 1080P?** Check the panel status line: `已满足 4K` means it is 4K; `原生菜单：…；接口码率：…` means the video genuinely has no 4K bitrate; `H.265` warning means the only 4K source is HEVC and your browser cannot decode it.
+
+**Options marked 登录即享?** Login-gated entries are skipped, not clicked. Log in for 4K.
+
+**Short black flash on switch?** The overlay fallback creates a new video element and hides the original; a brief transition is expected.
+
+**Panel disappeared?** Manager menu → `显示画质悬浮面板`.
+
+**Does it auto-update?** Yes — `@updateURL` / `@downloadURL` point at this repo's raw URL and the manager compares `@version`.
+
+**Browser compatibility tested?** No automated browser tests ship with this repo. The screenshots are real runs, but you should verify the install once on your own setup.
+
+## License
+
+GPL-3.0-only. See [LICENSE](./LICENSE).
+
+Implementation direction was informed by [WhiteSevs/TamperMonkeyScript](https://github.com/WhiteSevs/TamperMonkeyScript) (also GPLv3). The code here is an independent implementation; no source files were copied, and the `@author` field credits that origin.
 
 ---
 
