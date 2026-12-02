@@ -1,60 +1,171 @@
-# 抖音网页版画质调节
+# 抖音网页版画质调节 · douyin-web-quality
 
-一个用于抖音网页版（douyin.com）的用户脚本：把视频清晰度锁定在你选择的档位，支持 4K / 2K / 1080P 等接口档位；当网页原生清晰度菜单里拿不到对应画质时，改用叠加视频层播放接口里的高码率画面。
+[English](#english) · [中文](#中文文档) · [安装](#一键安装)
 
-> 当前版本：`1.5.3`　|　许可证：GPL-3.0-only　|　运行环境：Tampermonkey / Violentmonkey
+**把抖音网页版（douyin.com）的播放画质锁定在你选的档位：4K / 2K / 1080P / 720P / 540P。原生清晰度菜单里没有这一档时，用同步播放的视频层叠加上接口里的高码率画面。**
 
-![悬浮面板](assets/panel.png)
+**A Tampermonkey / Violentmonkey userscript that locks the Douyin web player to your chosen quality — and falls back to a synced overlay video layer when the site's own quality menu has no such gear.**
+
+![抖音网页版画质调节悬浮面板：4K / 2K / 1080P 档位与原生同步状态](assets/panel.png)
+
+> 版本 `1.5.3`　·　许可证 GPL-3.0-only　·　适用 Tampermonkey / Violentmonkey　·　适用站点 douyin.com
+
+---
+
+# English
+
+## About
+
+Douyin's web player (douyin.com) decides which quality gears each video gets, based on account state, A/B experiment buckets and reported device capability. Videos that actually carry 4K or 2K bitrates often only expose 1080P in the player's quality menu.
+
+`douyin-web-quality` is a userscript that takes over that decision:
+
+1. writes the chosen gear into the place the player reads at boot, so it requests that bitrate from the start;
+2. drives the site's own quality menu to the target gear;
+3. if the native menu has no such gear, plays the higher-bitrate stream returned by the page's own API in a synchronized overlay layer.
+
+No transcoding, no proxying, no external requests.
+
+## Features
+
+- **8 quality gears** — 超清 4K, 超清 2K, 高清 1080P, 高清 720P, 标清 540P, 极速, 智能, 不干预 (off)
+- **Auto re-apply** — every video switch, SPA navigation and player rebuild re-applies the gear
+- **Unlock mode** — reports higher device capability and rewrites the A/B experiment flags that gate high quality
+- **Bitrate capture** — reads the page's own video API responses (resolution, bitrate, codec, HDR) to know what a video really offers
+- **Native menu sync** — locates Douyin's own quality menu and triggers the target option; degrades to the highest available gear
+- **Overlay fallback** — a muted `<video>` layer carrying the high-bitrate stream, synced to the original by time, play state and rate
+- **Draggable panel** — Shadow DOM UI, no page style pollution, position persisted
+- **Manager commands** — gear switching, toggles, panel visibility, re-apply
+
+## Supported sites
+
+| Domain | Status |
+| --- | --- |
+| `douyin.com` | Supported |
+| `*.douyin.com` (e.g. `www.douyin.com`) | Supported |
+| `iesdouyin.com`, `*.iesdouyin.com` | Supported |
+| `creator.douyin.com` | Excluded — script does not run |
+
+Top frame only (`@noframes`).
+
+## Browsers and managers
+
+Chromium-based browsers (Microsoft Edge, Google Chrome and same-engine browsers). Uses Shadow DOM, PointerEvent and `unsafeWindow`; **no Firefox / Safari testing has been done**.
+
+| Manager | Status |
+| --- | --- |
+| Tampermonkey | APIs used as intended; **not install-tested in a real browser** |
+| Violentmonkey | Only generic APIs used; **not install-tested in a real browser** |
+
+The script uses four generic `GM_*` APIs (`GM_getValue`, `GM_setValue`, `GM_registerMenuCommand`, `GM_unregisterMenuCommand`) plus `unsafeWindow`. If a manager lacks them, configuration falls back to the page's `localStorage`.
+
+## Installation
+
+### Tampermonkey
+
+1. Install Tampermonkey and pin it.
+2. Open the install URL below — Tampermonkey opens the install page.
+3. Verify name `抖音网页版画质调节`, version `1.5.3`, match `douyin.com`, then click **Install**.
+4. Refresh any already-open Douyin tab (the script runs at `document-start`).
+
+### Violentmonkey
+
+1. Install Violentmonkey.
+2. Open the same install URL; Violentmonkey takes over the install page.
+3. Click **Install**, then refresh Douyin.
+
+Manual fallback for either manager: create a new script, paste the full contents of [`douyin-web-quality.user.js`](./douyin-web-quality.user.js), save.
+
+### Install URL
+
+```
+https://raw.githubusercontent.com/hsien926/douyin-web-quality/main/douyin-web-quality.user.js
+```
+
+Offline package: download `douyin-web-quality.user.js` from [Releases](https://github.com/hsien926/douyin-web-quality/releases).
+
+## Usage
+
+After install, a small pill appears at the bottom-left of Douyin:
+
+- **click** — open the quality panel
+- **drag** — move it, position is remembered
+- **pick a gear** — applied immediately; the panel shows the real resolution and sync status
+- **立即同步原生播放器** — force one native-menu sync pass
+- **尝试解锁高画质** — device capability spoof + experiment rewrite (on by default)
+- **同步原生清晰度菜单** — auto-drive the native menu (on by default)
+- **×** — hide the panel; restore it from the userscript manager menu
+
+Gear thresholds are by short edge: 4K ≥ 1800, 2K ≥ 1300, 1080P ≥ 1000, 720P ≥ 700, 540P ≥ 500. H.264 / AV1 sources are preferred over H.265 because many browsers cannot decode HEVC.
+
+## Permissions
+
+| Directive | Why |
+| --- | --- |
+| `@match` on `douyin.com`, `*.douyin.com`, `iesdouyin.com`, `*.iesdouyin.com` | Runs only on Douyin |
+| `@exclude creator.douyin.com` | Creator Center needs no quality control |
+| `GM_getValue` / `GM_setValue` | Stores the five config keys |
+| `GM_registerMenuCommand` / `GM_unregisterMenuCommand` | Userscript manager menu commands |
+| `unsafeWindow` | Must touch the page's real `fetch`, `XMLHttpRequest`, `navigator` |
+| `@run-at document-start` | Douyin reads `MANUAL_SWITCH` before the player boots |
+| `@noframes` | Top frame only |
+| `@connect` / `@require` / `@resource` | **Not declared** — the script makes no cross-origin requests and loads no remote code |
+
+## Privacy
+
+- **No network requests** of its own: no `GM_xmlhttpRequest`, no remote JS/CSS, no telemetry.
+- Reads only the page's own responses: `/aweme/v1|v2/web/*`, `/aweme/detail/*` (bitrate lists) and `/service/2/abtest_config/` (experiment flags). Bitrate data lives in page memory, capped at 30 entries.
+- Does **not** read `document.cookie`, login credentials, account data or watch history.
+- Page modifications: writes `sessionStorage.MANUAL_SWITCH`, rewrites `__tea_sdk_ab_version_*` values, overrides `navigator.hardwareConcurrency` / `deviceMemory`, injects one Shadow DOM panel. All revert on refresh.
+
+## FAQ
+
+**4K selected but still 1080P?** Check the panel status line: `已满足 4K` means it is 4K; `原生菜单：…；接口码率：…` means the video genuinely has no 4K bitrate; `H.265` warning means the only 4K source is HEVC and your browser cannot decode it.
+
+**Options marked 登录即享?** Login-gated entries are skipped, not clicked. Log in for 4K.
+
+**Short black flash on switch?** The overlay fallback creates a new video element and hides the original; a brief transition is expected.
+
+**Panel disappeared?** Manager menu → `显示画质悬浮面板`.
+
+**Does it auto-update?** Yes — `@updateURL` / `@downloadURL` point at this repo's raw URL and the manager compares `@version`.
+
+**Browser compatibility tested?** No automated browser tests ship with this repo. The screenshots are real runs, but you should verify the install once on your own setup.
+
+## License
+
+GPL-3.0-only. See [LICENSE](./LICENSE).
+
+Implementation direction was informed by [WhiteSevs/TamperMonkeyScript](https://github.com/WhiteSevs/TamperMonkeyScript) (also GPLv3). The code here is an independent implementation; no source files were copied, and the `@author` field credits that origin.
 
 ---
 
-## 目录
-
-- [项目简介](#项目简介)
-- [功能介绍](#功能介绍)
-- [支持的网站](#支持的网站)
-- [支持的浏览器与脚本管理器](#支持的浏览器与脚本管理器)
-- [安装前准备](#安装前准备)
-- [一键安装](#一键安装)
-- [Tampermonkey 安装教程](#tampermonkey-安装教程)
-- [Violentmonkey 安装教程](#violentmonkey-安装教程)
-- [使用说明](#使用说明)
-- [配置说明](#配置说明)
-- [权限说明](#权限说明)
-- [隐私与数据安全说明](#隐私与数据安全说明)
-- [常见问题](#常见问题)
-- [更新记录](#更新记录)
-- [反馈与问题提交](#反馈与问题提交)
-- [开源许可证](#开源许可证)
-
----
+# 中文文档
 
 ## 项目简介
 
-抖音网页版播放器会根据账号状态、实验分组和设备能力决定每个视频能选到哪一档清晰度。有些视频明明有 4K / 2K 码率，页面上的清晰度菜单里却只有 1080P 甚至更低。
+抖音网页版播放器会根据账号状态、实验分组和设备能力决定每条视频能选到哪一档清晰度。有些视频明明带 4K / 2K 码率，页面上的清晰度菜单里却只有 1080P 甚至更低。
 
-本脚本做三件事：
+本脚本接管这个决策，做三件事：
 
-1. 把你选择的画质写进播放器读取的位置，让播放器启动时就按这个档位取流；
-2. 接管/补齐网页自己的清晰度菜单选择，把原生菜单切换到目标档位；
-3. 如果原生菜单里根本没有这一档，就用接口返回的码率列表，在原始视频上方叠一层同步播放的高码率视频。
+1. 把你选的档位写进播放器启动时读取的位置，让它一开始就按这个档位取流；
+2. 驱动网页自己的清晰度菜单切到目标档位；
+3. 原生菜单里根本没有这一档时，用接口返回的高码率源，在原始视频上方叠一层同步播放的视频。
 
-脚本不修改视频文件，不做转码，也不向任何服务器发送数据。
-
-![页面中的面板与原生菜单](assets/panel-in-page.png)
+不转码、不做代理、不发外部请求。
 
 ## 功能介绍
 
 | 功能 | 说明 |
 | --- | --- |
-| 画质档位锁定 | 提供 超清 4K、超清 2K、高清 1080P、高清 720P、标清 540P、极速、智能、不干预 共 8 个选项 |
-| 新视频自动应用 | 切视频、换页、播放器重建时自动重新套用当前档位（监听 `loadedmetadata` / `loadeddata` / `emptied` 与 DOM 变化） |
-| 高画质兼容模式 | 声称更高的设备能力，并改写实验配置中的高画质开关，减少页面自身对档位的限制 |
-| 接口码率捕获 | 读取页面自身请求返回的视频码率列表（分辨率、码率、编码、是否 HDR），据此判断该视频真实可用的最高档 |
-| 原生菜单同步 | 自动找到网页自己的清晰度菜单，触发对应档位的选项；菜单里没有目标档位时自动退到可用的最高档 |
-| 叠加视频层兜底 | 原生菜单不可用时，创建一个静音视频层播放接口里的高码率源，跟随原视频的进度、播放状态和播放速率，画面尺寸与样式由脚本同步 |
-| 悬浮控制面板 | Shadow DOM 渲染，不污染页面样式；可拖拽、记忆位置、显示当前实际分辨率与同步状态 |
-| 油猴菜单命令 | 在脚本管理器的菜单里直接切换档位、开关功能、隐藏面板 |
+| 画质档位锁定 | 超清 4K、超清 2K、高清 1080P、高清 720P、标清 540P、极速、智能、不干预，共 8 档 |
+| 新视频自动应用 | 切视频、换页、播放器重建时自动重新套用当前档位 |
+| 高画质兼容模式 | 声称更高的设备能力，改写限制高画质的实验开关 |
+| 接口码率捕获 | 读页面自身请求返回的码率列表（分辨率、码率、编码、是否 HDR） |
+| 原生菜单同步 | 自动找到网页自己的清晰度菜单并触发目标档位；缺档时退到可用最高档 |
+| 叠加视频层兜底 | 原生菜单取不到目标档位时，用静音视频层承载接口高码率源，跟随进度、播放状态和速率 |
+| 悬浮控制面板 | Shadow DOM 渲染，不污染页面样式；可拖拽、记忆位置 |
+| 脚本管理器菜单 | 档位切换、功能开关、面板显隐、重新应用 |
 
 ## 支持的网站
 
@@ -63,175 +174,129 @@
 | `douyin.com` | 支持 |
 | `*.douyin.com`（如 `www.douyin.com`） | 支持 |
 | `iesdouyin.com` / `*.iesdouyin.com` | 支持 |
-| `creator.douyin.com`（创作者中心） | 明确排除，脚本不会运行 |
+| `creator.douyin.com`（创作者中心） | 明确排除，脚本不运行 |
 
-脚本在页面顶部框架运行（`@noframes`），不会注入到内嵌 iframe 中。
+脚本在页面顶部框架运行（`@noframes`），不注入内嵌 iframe。
 
 ## 支持的浏览器与脚本管理器
 
-**浏览器**：Chromium 内核浏览器（Microsoft Edge、Google Chrome、以及同样内核的国产浏览器）。脚本使用了 `Shadow DOM`、`PointerEvent`、`unsafeWindow` 等能力，未在 Firefox / Safari 上做过实际测试，不宣称可用。
+**浏览器**：Chromium 内核（Microsoft Edge、Google Chrome 及同内核国产浏览器）。脚本使用 `Shadow DOM`、`PointerEvent`、`unsafeWindow`，**未在 Firefox / Safari 上做过实际测试**。
 
-**脚本管理器**：
+| 管理器 | 状态 |
+| --- | --- |
+| Tampermonkey | 按 Tampermonkey 的 API 编写；**未在真实浏览器做安装验证** |
+| Violentmonkey | 仅使用通用 API；**未在真实浏览器做安装验证** |
 
-| 管理器 | 状态 | 说明 |
-| --- | --- | --- |
-| Tampermonkey | 页面 UI 与脚本逻辑按 Tampermonkey 的 API 编写 | 已使用对应 API，但**未在真实浏览器环境做安装验证**（见文末验证说明） |
-| Violentmonkey | 脚本使用的 5 个 API 均为 Violentmonkey 支持的通用 API | **未在真实浏览器环境做安装验证** |
-
-脚本用到的 4 个 `GM_*` API（`GM_getValue`、`GM_setValue`、`GM_registerMenuCommand`、`GM_unregisterMenuCommand`）都是两家的通用接口；`unsafeWindow` 两家都支持。除此之外没有依赖任何管理器私有 API。如果某个管理器的 API 有差异，脚本会自动降级为使用页面的 `localStorage` 存储配置。
-
-> 说明：本仓库没有附带自动化浏览器测试。上面两张截图来自脚本在实际浏览器中的运行画面，但「是否在你手上这个具体的浏览器 + 管理器组合里正常工作」需要你自己装一次确认。
+脚本用到的 4 个 `GM_*` API 是两家通用接口；管理器不支持时自动降级为页面 `localStorage`。
 
 ## 安装前准备
 
 1. 一个 Chromium 内核浏览器（Edge / Chrome）。
-2. 已安装 Tampermonkey 或 Violentmonkey 扩展，并在扩展设置里**打开了「允许运行用户脚本」**（Edge 需要在扩展详情里开启「允许访问文件 URL / 开发人员模式」相关权限，具体取决于版本）。
-3. 能正常访问 GitHub（打不开 GitHub 时，脚本的自动更新也拿不到新版本）。
+2. 已安装 Tampermonkey 或 Violentmonkey，并允许运行用户脚本。
+3. 能访问 GitHub（打不开时自动更新也拿不到新版本）。
 
 ## 一键安装
 
-把下面的地址粘贴到浏览器地址栏并回车，脚本管理器会弹出安装页：
+把下面的地址粘贴到浏览器地址栏回车，脚本管理器会弹出安装页：
 
 ```
 https://raw.githubusercontent.com/hsien926/douyin-web-quality/main/douyin-web-quality.user.js
 ```
 
-也可以在脚本管理器里新建脚本，把仓库中的 [`douyin-web-quality.user.js`](./douyin-web-quality.user.js) 全文粘贴进去保存。
+也可以在管理器里新建脚本，把仓库中的 [`douyin-web-quality.user.js`](./douyin-web-quality.user.js) 全文粘贴保存。
 
 需要离线安装包时，到 [Releases](https://github.com/hsien926/douyin-web-quality/releases) 下载对应版本的 `douyin-web-quality.user.js`。
 
-安装完成后打开 `https://www.douyin.com/`，播放任意视频，页面左下角会出现一个画质悬浮按钮。
-
 ## Tampermonkey 安装教程
 
-1. 在浏览器扩展商店安装 Tampermonkey，并固定到工具栏。
-2. 点击 Tampermonkey 图标 → 「管理面板」，确认扩展处于启用状态。
-3. 打开下面的安装地址（或直接点上方[一键安装](#一键安装)里的链接）：
-
-   ```
-   https://raw.githubusercontent.com/hsien926/douyin-web-quality/main/douyin-web-quality.user.js
-   ```
-
-4. Tampermonkey 会打开安装页面，顶部显示脚本名称「抖音网页版画质调节」、版本 `1.5.3`、匹配站点 `douyin.com`。核对无误后点「安装」。
-5. 刷新已打开的抖音页面（脚本在 `document-start` 运行，已打开的旧页面需要刷新才会生效）。
+1. 扩展商店安装 Tampermonkey，固定到工具栏。
+2. 图标 →「管理面板」，确认扩展已启用。
+3. 打开上面的安装地址。
+4. 核对安装页显示的名称「抖音网页版画质调节」、版本 `1.5.3`、匹配站点 `douyin.com`，点「安装」。
+5. 刷新已打开的抖音页面（脚本在 `document-start` 运行）。
 
 ## Violentmonkey 安装教程
 
-1. 在浏览器扩展商店安装 Violentmonkey。
-2. 打开上面的安装地址，Violentmonkey 会接管并显示安装确认页。
-3. 点「安装」。
-4. 刷新已打开的抖音页面。
+1. 安装 Violentmonkey。
+2. 打开同一个安装地址，Violentmonkey 会接管并显示安装确认页。
+3. 点「安装」，刷新抖音页面。
 
-如果 Violentmonkey 没有接管安装页，可以手动装：Violentmonkey 图标 → 「新建脚本」→ 清空编辑区 → 粘贴 [`douyin-web-quality.user.js`](./douyin-web-quality.user.js) 全文 → 保存（Ctrl+S）。
+没被接管时手动装：图标 →「新建脚本」→ 清空编辑区 → 粘贴脚本全文 → 保存（Ctrl+S）。
 
 ## 使用说明
 
-### 悬浮面板
+安装后抖音左下角会出现一个带圆点的按钮，按钮上是当前档位（如 `1080P`）。
 
-安装后，抖音网页版左下角会出现一个带颜色圆点的按钮，按钮上是当前档位（例如 `1080P`）。
+- **点击**：展开/收起面板。
+- **拖动**：移动位置，位置会记住。
+- **选择档位**：立即尝试切换，面板下方显示实际画面尺寸与同步状态。
+- **立即同步原生播放器**：手动触发一次原生菜单同步。
+- **尝试解锁高画质**：控制设备能力伪装与实验配置改写（默认开）。
+- **同步原生清晰度菜单**：控制自动点原生菜单（默认开）。
+- **×**：隐藏面板，从管理器菜单恢复。
 
-- **点击按钮**：展开/收起画质面板。
-- **按住拖动**：移动面板位置，位置会记住。
-- **选择档位**：点一下档位即可，脚本立即尝试切换；面板下方会显示当前实际画面尺寸和同步状态。
-- **立即同步原生播放器**：手动触发一次「切到网页自己的清晰度菜单」的流程。
-- **尝试解锁高画质**：总开关，控制设备能力伪装与实验配置改写（默认开）。
-- **同步原生清晰度菜单**：总开关，控制自动点网页原生菜单的行为（默认开）。
-- **右上角 ×**：隐藏面板。恢复方法见[常见问题](#常见问题)。
-
-### 档位含义
+### 档位阈值
 
 | 档位 | 目标 |
 | --- | --- |
-| 超清 4K | 优先 4K 档，要求接口提供的短边 ≥ 1800 |
-| 超清 2K | 优先 2K 档，要求短边 ≥ 1300 |
+| 超清 4K | 短边 ≥ 1800 |
+| 超清 2K | 短边 ≥ 1300 |
 | 高清 1080P | 短边 ≥ 1000 |
 | 高清 720P | 短边 ≥ 700 |
 | 标清 540P | 短边 ≥ 500 |
-| 极速 | 交给播放器自身的最低码率档 |
-| 智能 | 恢复播放器自动决策 |
-| 不干预 | 完全不写入画质，等同关闭脚本的画质部分 |
+| 极速 / 智能 / 不干预 | 交回播放器自身策略 |
 
-脚本优先使用 H.264 / AV1 源，H.265（HEVC）源排在后面——因为不少浏览器不能硬解 HEVC。如果视频只有 H.265 的 4K 源，面板会提示「源为 H.265，当前浏览器不支持 HEVC」。
-
-### 脚本管理器菜单
-
-点击脚本管理器图标，可以看到脚本注册的命令：
-
-- `✓ 超清 4K` / `✓ 高清 1080P` …（当前档位带勾）
-- `✓ 不干预`
-- `隐藏画质悬浮面板` / `显示画质悬浮面板`
-- `开启/关闭高画质兼容模式`
-- `开启/关闭原生清晰度同步`
-- `重新应用当前画质`
+优先用 H.264 / AV1 源，H.265（HEVC）排在后面——不少浏览器不能硬解 HEVC。只有 HEVC 的 4K 源时会提示「源为 H.265，当前浏览器不支持 HEVC」。
 
 ## 配置说明
 
-配置通过脚本管理器的 `GM_getValue` / `GM_setValue` 保存；管理器不支持时退回页面 `localStorage`。共 5 个键：
+配置通过 `GM_getValue` / `GM_setValue` 保存；不支持时退回页面 `localStorage`。共 5 个键：
 
 | 键 | 默认值 | 含义 |
 | --- | --- | --- |
-| `douyin_quality_gear` | `1080` | 当前档位 id：`4k` `2k` `1080` `720` `540` `fast` `auto` `off` |
-| `douyin_quality_unlock` | `true` | 高画质兼容模式（设备能力伪装 + 实验配置改写） |
-| `douyin_quality_native_sync` | `true` | 是否自动同步网页原生清晰度菜单 |
-| `douyin_quality_visible` | `true` | 悬浮面板是否显示 |
+| `douyin_quality_gear` | `1080` | 当前档位：`4k` `2k` `1080` `720` `540` `fast` `auto` `off` |
+| `douyin_quality_unlock` | `true` | 高画质兼容模式 |
+| `douyin_quality_native_sync` | `true` | 是否自动同步原生清晰度菜单 |
+| `douyin_quality_visible` | `true` | 面板是否显示 |
 | `douyin_quality_position` | 空 | 面板位置 `{left, top}` |
 
-另外，脚本会向页面自己的 `sessionStorage` 写入一项 `MANUAL_SWITCH`。这是抖音播放器本来就会读取的键，脚本写入的是所选档位对应的码率参数（`gearClarity`、`qualityType`、`gearName`、`clarityReal` 等）。选择「不干预」时脚本会删除这个键，把控制权交回页面。
+脚本还会向页面 `sessionStorage` 写入 `MANUAL_SWITCH`（抖音播放器本来就会读的键），选「不干预」时删除它。
 
 ## 权限说明
 
-脚本头部声明的权限，逐条对应实际行为：
-
 | 元数据 | 用途 |
 | --- | --- |
-| `@match douyin.com / *.douyin.com / iesdouyin.com / *.iesdouyin.com` | 仅在抖音站点运行；不含其它网站 |
-| `@exclude creator.douyin.com` | 创作者中心不需要画质控制，直接排除 |
-| `@grant GM_getValue` / `@grant GM_setValue` | 保存上面 5 个配置项 |
-| `@grant GM_registerMenuCommand` / `@grant GM_unregisterMenuCommand` | 注册/刷新脚本菜单命令 |
-| `@grant unsafeWindow` | 需要操作页面自身的 `fetch`、`XMLHttpRequest`、`navigator`，这些对象在沙箱里拿到的不是页面真实的那个 |
-| `@run-at document-start` | 抖音播放器启动前就读 `MANUAL_SWITCH`，脚本必须抢在它前面 |
-| `@noframes` | 只在顶层页面运行，不注入内嵌框架 |
-| `@connect` | **未声明**：脚本没有任何跨域请求 |
-| `@require` / `@resource` | **未声明**：脚本不加载任何远程 JS / CSS |
+| `@match douyin.com / *.douyin.com / iesdouyin.com / *.iesdouyin.com` | 仅在抖音站点运行 |
+| `@exclude creator.douyin.com` | 创作者中心不需要画质控制 |
+| `@grant GM_getValue` / `GM_setValue` | 保存 5 个配置项 |
+| `@grant GM_registerMenuCommand` / `GM_unregisterMenuCommand` | 注册/刷新菜单命令 |
+| `@grant unsafeWindow` | 需要页面真实的 `fetch`、`XMLHttpRequest`、`navigator` |
+| `@run-at document-start` | 抢在播放器读取 `MANUAL_SWITCH` 之前 |
+| `@noframes` | 只在顶层页面运行 |
+| `@connect` / `@require` / `@resource` | **未声明**：无跨域请求、无远程资源 |
 
-脚本**不会**申请 `GM_xmlhttpRequest`、`GM_download`、`GM_notification` 等任何额外权限。
+## 隐私与数据安全
 
-## 隐私与数据安全说明
-
-这里写清楚脚本到底碰了什么数据：
-
-- **没有网络请求。** 脚本不发 `fetch`、不发 `XMLHttpRequest`、不加载远程资源。它只是包住页面自己的请求来读返回值。
-- **没有数据上传。** 没有统计、没有上报、没有远程日志。
-- **读了什么：** 页面自己的响应正文。脚本拦截页面发往 `/aweme/v1/web/*`、`/aweme/v2/web/*`、`/aweme/detail/*` 的响应，从中提取视频码率列表（分辨率、码率、编码、URL）；以及发往 `/service/2/abtest_config/` 的实验配置响应，用来打开高画质开关。
-- **存在哪：** 码率信息只放在页面内存里，最多保留 30 条记录，关掉页面就没了。配置项存在脚本管理器里，位置由管理器决定。
-- **不碰什么：** 不读取 `document.cookie`，不读取登录凭据，不读写除上述存储键以外的任何存储，不采集账号、昵称、观看记录。
-- **对页面做的改动：** 写入 `sessionStorage` 的 `MANUAL_SWITCH`；改写 `localStorage` 里 `__tea_sdk_ab_version_` 开头的实验分组值；往 `navigator` 上覆盖 `hardwareConcurrency`、`deviceMemory` 两个只读属性；往页面里插入一个 Shadow DOM 悬浮面板。这些都只影响当前页面，刷新即恢复。
+- **没有网络请求**：不发 `fetch` / `XMLHttpRequest`，不加载远程资源，无统计上报。
+- **读了什么**：页面自身发往 `/aweme/v1|v2/web/*`、`/aweme/detail/*` 的响应（提取码率列表），以及 `/service/2/abtest_config/` 的实验配置。码率信息只驻留页面内存，最多 30 条。
+- **不碰什么**：不读 `document.cookie`、登录凭据、账号信息、观看记录。
+- **对页面的改动**：写 `sessionStorage.MANUAL_SWITCH`；改写 `__tea_sdk_ab_version_` 开头的实验值；覆盖 `navigator.hardwareConcurrency` / `deviceMemory`；插入一个 Shadow DOM 面板。刷新即恢复。
 
 ## 常见问题
 
-**Q：面板不见了怎么办？**
-点脚本管理器图标，在菜单里选「显示画质悬浮面板」。面板点 × 只是隐藏，不是关闭脚本。
+**Q：面板不见了？** 管理器菜单 →「显示画质悬浮面板」。
 
-**Q：选了 4K，但画面还是 1080P？**
-按顺序看面板上的状态文字：
-- 显示「已满足 4K」→ 已经在 4K。
-- 显示「原生菜单：…；接口码率：…」→ 网页原生菜单里没有 4K，且接口里也没有 4K 源。这种情况换不了，是视频本身没有 4K 码率。
-- 显示「4K 源为 H.265，当前浏览器不支持 HEVC」→ 换一个支持 HEVC 硬解的浏览器，或改用 1080P 档。
+**Q：选了 4K 还是 1080P？** 看面板状态行：`已满足 4K` 表示已是 4K；`原生菜单：…；接口码率：…` 表示视频本身没有 4K 码率；HEVC 提示表示最高档只有 H.265，浏览器解不了。
 
-**Q：为什么要「登录即享」才能选 4K？**
-网页原生菜单里带「登录即享 / 登录观看」字样的选项，脚本会当作不可用跳过，不会替你点。要 4K 请先登录。
+**Q：为什么有的档位提示「登录即享」？** 带登录门控的选项会被跳过，不会被点击。要 4K 请先登录。
 
-**Q：切换后画面闪一下或者短暂黑屏？**
-叠加层兜底会新建一个视频元素并隐藏原视频，换源瞬间会有一次短暂过渡，属于正常现象。
+**Q：切换时画面黑一下？** 叠加层兜底会新建视频元素并隐藏原视频，换源瞬间有短暂过渡，属正常。
 
-**Q：拖到边上的面板位置错乱？**
-面板位置会在窗口尺寸变化时重新约束在可视区域内。如果仍然异常，在菜单里执行「重新应用当前画质」，或清掉 `douyin_quality_position`。
+**Q：会自动更新吗？** 会，`@updateURL` / `@downloadURL` 指向本仓库 raw 地址，管理器按 `@version` 比对。
 
-**Q：会不会被判定为异常行为？**
-脚本只操作本地的播放器状态和页面请求的返回值，不做批量请求、不模拟账号操作。但这仍然是对页面行为的改写，抖音前端更新后可能失效；失效时按下方反馈渠道提 issue。
+**Q：做过真机测试吗？** 本仓库没有附带自动化浏览器测试。截图是实际运行画面，但安装与功能需要你在自己的环境验收。
 
-**Q：脚本自动更新吗？**
-会。脚本头部的 `@updateURL` / `@downloadURL` 指向本仓库 raw 地址，脚本管理器会按 `@version` 检查新版本。也可以在管理器里手动点「检查更新」。
+**Q：会不会被判异常？** 只操作本地播放器状态和页面请求返回值，不批量请求、不模拟账号操作。但这仍是对页面行为的改写，前端更新后可能失效。
 
 ## 更新记录
 
@@ -239,13 +304,21 @@ https://raw.githubusercontent.com/hsien926/douyin-web-quality/main/douyin-web-qu
 
 ## 反馈与问题提交
 
-- 提交 issue：<https://github.com/hsien926/douyin-web-quality/issues>
-- 提 issue 时请附上：浏览器与版本、脚本管理器与版本、脚本版本号、面板上显示的状态文字、以及出问题视频的链接（如果方便）。
+- Issue：<https://github.com/hsien926/douyin-web-quality/issues>
+- 提交时请附：浏览器与版本、脚本管理器与版本、脚本版本号、面板状态文字、出问题视频链接（如方便）。
 
 ## 开源许可证
 
-本项目以 **GPL-3.0-only** 发布，完整文本见 [LICENSE](./LICENSE)。
+**GPL-3.0-only**，全文见 [LICENSE](./LICENSE)。
 
-脚本的实现思路参考了 [WhiteSevs/TamperMonkeyScript](https://github.com/WhiteSevs/TamperMonkeyScript)（同为 GPLv3 项目）中关于抖音网页版画质的研究方向；本仓库代码为独立实现，未直接复制该项目源码。脚本头部 `@author` 一栏保留了这层来源说明。
+实现思路参考 [WhiteSevs/TamperMonkeyScript](https://github.com/WhiteSevs/TamperMonkeyScript)（同为 GPLv3）中关于抖音网页版画质的研究方向；本仓库为独立实现，未直接复制该项目源码。
 
-使用本脚本即表示你了解：它通过改写页面行为来解除画质限制，可能与抖音的服务条款存在冲突，相关风险由使用者自行承担。
+使用本脚本即表示你了解：它通过改写页面行为解除画质限制，可能与抖音服务条款存在冲突，风险由使用者自行承担。
+
+---
+
+## 相关关键词 / Keywords
+
+`抖音网页版画质` · `抖音 4K` · `抖音 清晰度` · `油猴脚本` · `Tampermonkey` · `Violentmonkey` · `douyin userscript` · `douyin video quality` · `douyin 4K` · `douyin 2K` · `douyin quality enhancer` · `网页版画质调节` · `H.265 / HEVC 播放` · `video quality lock`
+
+这些词只描述本项目实际做的事：在 douyin.com 网页版锁定清晰度档位。项目不提供视频下载、批量操作、去广告、账号管理或任何客户端（Android / iOS / PC 客户端）相关功能。
