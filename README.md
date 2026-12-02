@@ -98,6 +98,8 @@ https://raw.githubusercontent.com/hsien926/douyin-web-quality/main/douyin-web-qu
 
 也可以在脚本管理器里新建脚本，把仓库中的 [`douyin-web-quality.user.js`](./douyin-web-quality.user.js) 全文粘贴进去保存。
 
+需要离线安装包时，到 [Releases](https://github.com/hsien926/douyin-web-quality/releases) 下载对应版本的 `douyin-web-quality.user.js`。
+
 安装完成后打开 `https://www.douyin.com/`，播放任意视频，页面左下角会出现一个画质悬浮按钮。
 
 ## Tampermonkey 安装教程
