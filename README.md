@@ -2,13 +2,13 @@
 
 [English](#english) · [中文](#中文文档) · [安装](#一键安装)
 
-**把抖音网页版（douyin.com）的播放画质锁定在你选的档位：4K / 2K / 1080P / 720P / 540P。原生清晰度菜单里没有这一档时，用同步播放的视频层叠加上接口里的高码率画面。**
+**把抖音网页版（douyin.com）的播放画质锁定在你选的档位：4K / 2K / 1080P / 720P / 540P。原生清晰度菜单里没有这一档时，用同步播放的视频层叠加上接口里的高码率画面。支持 Tampermonkey、Violentmonkey 与脚本猫 ScriptCat。**
 
-**A Tampermonkey / Violentmonkey userscript that locks the Douyin web player to your chosen quality — and falls back to a synced overlay video layer when the site's own quality menu has no such gear.**
+**A Tampermonkey / Violentmonkey / ScriptCat userscript that locks the Douyin web player to your chosen quality — and falls back to a synced overlay video layer when the site's own quality menu has no such gear.**
 
 ![抖音网页版画质调节悬浮面板：4K / 2K / 1080P 档位与原生同步状态](assets/panel.png)
 
-> 版本 `1.5.3`　·　许可证 GPL-3.0-only　·　适用 Tampermonkey / Violentmonkey　·　适用站点 douyin.com
+> 版本 `1.5.3`　·　许可证 GPL-3.0-only　·　适用 Tampermonkey / Violentmonkey / 脚本猫 ScriptCat　·　适用站点 douyin.com
 
 ---
 
@@ -56,6 +56,7 @@ Chromium-based browsers (Microsoft Edge, Google Chrome and same-engine browsers)
 | --- | --- |
 | Tampermonkey | APIs used as intended; **not install-tested in a real browser** |
 | Violentmonkey | Only generic APIs used; **not install-tested in a real browser** |
+| ScriptCat (脚本猫) | Tampermonkey-compatible format; `GM_*` APIs used here are implemented in ScriptCat; **not install-tested in a real browser** |
 
 The script uses four generic `GM_*` APIs (`GM_getValue`, `GM_setValue`, `GM_registerMenuCommand`, `GM_unregisterMenuCommand`) plus `unsafeWindow`. If a manager lacks them, configuration falls back to the page's `localStorage`.
 
@@ -74,7 +75,16 @@ The script uses four generic `GM_*` APIs (`GM_getValue`, `GM_setValue`, `GM_regi
 2. Open the same install URL; Violentmonkey takes over the install page.
 3. Click **Install**, then refresh Douyin.
 
-Manual fallback for either manager: create a new script, paste the full contents of [`douyin-web-quality.user.js`](./douyin-web-quality.user.js), save.
+### ScriptCat (脚本猫)
+
+ScriptCat executes Tampermonkey-format scripts, so the same `.user.js` installs as-is.
+
+1. Install the ScriptCat extension (Chrome Web Store / Edge Add-ons / Firefox Add-ons) and open its dashboard once.
+2. Open the install URL above. ScriptCat intercepts the `.user.js` and shows its own install page — check the script name and version `1.5.3`, then click **安装 (Install)**.
+3. If interception does not fire, use ScriptCat's **导入 URL / Import URL** entry and paste the same raw URL.
+4. Refresh Douyin. ScriptCat's menu commands appear in the extension popup, same place as Tampermonkey's.
+
+Manual fallback for any of the three: create a new script, paste the full contents of [`douyin-web-quality.user.js`](./douyin-web-quality.user.js), save.
 
 ### Install URL
 
@@ -186,13 +196,14 @@ Implementation direction was informed by [WhiteSevs/TamperMonkeyScript](https://
 | --- | --- |
 | Tampermonkey | 按 Tampermonkey 的 API 编写；**未在真实浏览器做安装验证** |
 | Violentmonkey | 仅使用通用 API；**未在真实浏览器做安装验证** |
+| 脚本猫 ScriptCat | 兼容 Tampermonkey 脚本格式；本脚本用到的 `GM_*` 接口脚本猫均有实现；**未在真实浏览器做安装验证** |
 
-脚本用到的 4 个 `GM_*` API 是两家通用接口；管理器不支持时自动降级为页面 `localStorage`。
+脚本用到的 4 个 `GM_*` API（`GM_getValue`、`GM_setValue`、`GM_registerMenuCommand`、`GM_unregisterMenuCommand`）是通用 userscript 接口，三家管理器都实现了；管理器不支持时自动降级为页面 `localStorage`。
 
 ## 安装前准备
 
 1. 一个 Chromium 内核浏览器（Edge / Chrome）。
-2. 已安装 Tampermonkey 或 Violentmonkey，并允许运行用户脚本。
+2. 已安装 Tampermonkey、Violentmonkey 或脚本猫 ScriptCat，并允许运行用户脚本。
 3. 能访问 GitHub（打不开时自动更新也拿不到新版本）。
 
 ## 一键安装
@@ -223,9 +234,41 @@ https://raw.githubusercontent.com/hsien926/douyin-web-quality/main/douyin-web-qu
 
 没被接管时手动装：图标 →「新建脚本」→ 清空编辑区 → 粘贴脚本全文 → 保存（Ctrl+S）。
 
+## 脚本猫 ScriptCat 安装教程
+
+脚本猫（ScriptCat）是国产开源的用户脚本管理器（GitHub 6k+ star），直接执行 Tampermonkey 格式的 `.user.js`，本项目无需改脚本即可安装。
+
+### 方式一：直接打开安装地址（推荐）
+
+1. 安装脚本猫扩展：Chrome 应用商店 / Edge 加载项 / Firefox 附加组件 搜索「ScriptCat」或「脚本猫」，安装后打开一次扩展面板。
+2. 打开安装地址（与上面一键安装同一个链接）：
+
+   ```
+   https://raw.githubusercontent.com/hsien926/douyin-web-quality/main/douyin-web-quality.user.js
+   ```
+
+3. 脚本猫会拦截 `.user.js` 并显示自己的安装页，核对名称「抖音网页版画质调节」与版本 `1.5.3`，点「安装」。
+4. 刷新已打开的抖音页面（脚本在 `document-start` 运行）。
+
+### 方式二：导入 URL
+
+脚本猫面板 →「脚本列表」右上角「+」→「导入 URL」→ 粘贴同一个 raw 地址 → 确认。
+
+### 方式三：粘贴安装
+
+脚本猫面板 →「+」→「新建脚本」→ 清空编辑区 → 粘贴 [`douyin-web-quality.user.js`](./douyin-web-quality.user.js) 全文 → 保存。
+
+### 安装后在脚本猫里怎么用
+
+- 档位切换、开关、面板显隐这些命令，在脚本猫扩展面板的「脚本菜单」里，与 Tampermonkey 的菜单位置一致。
+- 配置存在脚本猫自己的存储里，键名与 Tampermonkey 下相同（见[配置说明](#配置说明)），换管理器时设置不会自动带过去。
+- 自动更新同样生效：脚本头部的 `@updateURL` / `@downloadURL` 指向 raw 地址，脚本猫按 `@version` 比对。
+
 ## 使用说明
 
 安装后抖音左下角会出现一个带圆点的按钮，按钮上是当前档位（如 `1080P`）。
+
+![抖音网页版画质调节实际效果：左下角悬浮面板显示 4K 已生效，右侧为网页原生清晰度菜单中的超清 4K 档位，面板显示实际画面 2160 x 3840](assets/panel-in-page.png)
 
 - **点击**：展开/收起面板。
 - **拖动**：移动位置，位置会记住。
@@ -319,6 +362,6 @@ https://raw.githubusercontent.com/hsien926/douyin-web-quality/main/douyin-web-qu
 
 ## 相关关键词 / Keywords
 
-`抖音网页版画质` · `抖音 4K` · `抖音 清晰度` · `油猴脚本` · `Tampermonkey` · `Violentmonkey` · `douyin userscript` · `douyin video quality` · `douyin 4K` · `douyin 2K` · `douyin quality enhancer` · `网页版画质调节` · `H.265 / HEVC 播放` · `video quality lock`
+`抖音网页版画质` · `抖音 4K` · `抖音 清晰度` · `油猴脚本` · `Tampermonkey` · `Violentmonkey` · `脚本猫` · `ScriptCat` · `douyin userscript` · `douyin video quality` · `douyin 4K` · `douyin 2K` · `douyin quality enhancer` · `网页版画质调节` · `H.265 / HEVC 播放` · `video quality lock`
 
 这些词只描述本项目实际做的事：在 douyin.com 网页版锁定清晰度档位。项目不提供视频下载、批量操作、去广告、账号管理或任何客户端（Android / iOS / PC 客户端）相关功能。
